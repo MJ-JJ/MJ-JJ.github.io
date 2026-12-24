@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amazon Search Term Waste Finder (free)</title>
+<meta name="description" content="Free tool: upload your Amazon Ads search term report and see wasted spend, negative keywords to add, terms to harvest and n-grams. Runs in your browser, no data is uploaded.">
+<style>
+  :root{
+    --navy:#0f2a44; --navy2:#16395c; --amber:#f5a623; --amber-soft:#fff4e0;
+    --ink:#1b2430; --muted:#5b6675; --line:#e3e8ef; --bg:#f6f8fb; --good:#1f8a5b; --bad:#c0392b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.5}
+  header{background:var(--navy);color:#fff;padding:36px 20px 44px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  header .wrap{padding:0}
+  .tag{display:inline-block;background:var(--amber);color:var(--navy);font-weight:700;font-size:13px;padding:3px 10px;border-radius:99px;letter-spacing:.3px}
+  h1{font-size:34px;line-height:1.2;margin:14px 0 10px}
+  header p{color:#cfdbe8;max-width:720px;margin:0}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;margin:22px 0;box-shadow:0 1px 2px rgba(15,42,68,.04)}
+  .upload{margin-top:-30px;border:2px dashed #b9c6d6;text-align:center;padding:34px 20px;cursor:pointer;transition:.15s}
+  .upload.drag{border-color:var(--amber);background:var(--amber-soft)}
+  .upload b{font-size:18px}
+  .btn{display:inline-block;background:var(--amber);color:var(--navy);font-weight:700;border:0;border-radius:10px;padding:11px 18px;font-size:15px;cursor:pointer;text-decoration:none}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--navy)}
+  .muted{color:var(--muted);font-size:14px}
+  .settings{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end}
+  .settings label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+  .settings input{width:120px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:15px}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)} h1{font-size:27px}}
+  @media (max-width:420px){.kpis{grid-template-columns:1fr}}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+  .kpi .v{font-size:26px;font-weight:800;color:var(--navy)}
+  .kpi .l{font-size:13px;color:var(--muted)}
+  .kpi.hot{background:var(--navy);border-color:var(--navy)}
+  .kpi.hot .v{color:var(--amber)} .kpi.hot .l{color:#cfdbe8}
+  h2{font-size:21px;margin:0 0 4px;color:var(--navy)}
+  .sec-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left;white-space:normal;min-width:200px}
+  th{background:#f0f4f9;color:var(--navy);font-weight:700;position:sticky;top:0}
+  tr:last-child td{border-bottom:0}
+  .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#eef2f7;color:var(--muted);margin-left:6px}
+  .pill.asin{background:#e8f1ff;color:#1d5fbf}
+  .bad{color:var(--bad);font-weight:700} .good{color:var(--good);font-weight:700}
+  .err{background:#fdecea;color:#8a1f12;border:1px solid #f5c2bb;padding:12px 14px;border-radius:10px;display:none}
+  .tabs{display:flex;gap:8px;margin-bottom:10px}
+  .tabs button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:14px}
+  .tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .cta{background:var(--navy);color:#fff;border-radius:14px;padding:24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  .cta p{margin:4px 0 0;color:#cfdbe8}
+  footer{padding:30px 20px;text-align:center;color:var(--muted);font-size:13px}
+  #results{display:none}
+  .how li{margin:4px 0}
+  .empty{padding:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="tag">FREE AMAZON PPC TOOL</span>
+    <h1>Amazon Search Term Waste Finder</h1>
+    <p>Upload your Sponsored Products or Sponsored Brands search term report. In a few seconds you see where ad spend is wasted, which negatives to add, which search terms to move into exact campaigns, and which single words keep losing money.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="drop" class="card upload" tabindex="0" role="button" aria-label="Upload search term report">
+    <b>Drop your search term report here, or click to choose a file</b>
+    <div class="muted" style="margin-top:6px">.xlsx or .csv &middot; Your file never leaves your computer. Everything runs in this browser tab.</div>
+    <input id="file" type="file" accept=".xlsx,.xls,.csv,.txt" hidden>
+  </div>
+  <div id="err" class="err"></div>
+
+  <div class="card how" id="how">
+    <h2>How to get the report</h2>
+    <ol class="muted">
+      <li>Amazon Ads console &rarr; Measurement &amp; reporting &rarr; Reports (unified reporting) &rarr; create a <b>Search term</b> report.</li>
+      <li>Pick the last 30 or 60 days, Sponsored Products (and Sponsored Brands if you like), and download it as .xlsx or .csv.</li>
+      <li>Drop the file above. The tool reads the standard Amazon column names automatically.</li>
+    </ol>
+  </div>
+
+  <section id="results">
+    <div class="card">
+      <div class="sec-head">
+        <div><h2>Settings</h2><div class="muted">Change these and the results update.</div></div>
+        <button class="btn ghost" id="again">Load another file</button>
+      </div>
+      <div class="settings">
+        <div><label for="tacos">Target ACoS (%)</label><input id="tacos" type="number" min="1" max="200" value="30"></div>
+        <div><label for="minclicks">Negative if 0 orders and clicks &ge;</label><input id="minclicks" type="number" min="1" value="10"></div>
+        <div><label for="minorders">Harvest if orders &ge;</label><input id="minorders" type="number" min="1" value="2"></div>
+        <div class="muted" id="fileinfo"></div>
+      </div>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="card">
+      <div class="sec-head">
+        <div><h2>1) Negatives to add</h2><div class="muted">Search terms with no orders that already spent more than one order is allowed to cost at your target ACoS, or got many clicks. Add as negative exact (or negative ASIN).</div></div>
+        <button class="btn" data-export="neg">Download CSV</button>
+      </div>
+      <div class="tablewrap" id="neg"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <div><h2>2) Search terms to harvest</h2><div class="muted">Terms that convert at or below your target ACoS but are not yet targeted as exact. Move them to an exact campaign and add them as negative exact where they came from.</div></div>
+        <button class="btn" data-export="harv">Download CSV</button>
+      </div>
+      <div class="tablewrap" id="harv"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <div><h2>3) Converting, but too expensive</h2><div class="muted">Terms with orders but ACoS well above target (more than 1.5&times;). Lower the bid on the keyword or target that triggers them.</div></div>
+        <button class="btn" data-export="high">Download CSV</button>
+      </div>
+      <div class="tablewrap" id="high"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <div><h2>4) Words that keep wasting money (n-grams)</h2><div class="muted">Every search term is split into single words and word pairs. A word with spend and no orders across many terms is a good negative phrase candidate. Check it is not your product word before you negate it.</div></div>
+        <button class="btn" data-export="ngram">Download CSV</button>
+      </div>
+      <div class="tabs"><button class="on" data-n="1">Single words</button><button data-n="2">Word pairs</button></div>
+      <div class="tablewrap" id="ngram"></div>
+    </div>
+
+    <div class="cta">
+      <div>
+        <b style="font-size:19px">Want a second pair of eyes on this?</b>
+        <p>Send me your marketplace and monthly ad spend on LinkedIn. I'll tell you the first 3 things I would fix.</p>
+      </div>
+      <a class="btn" href="https://www.linkedin.com/in/meetmuhammadjamshed/" target="_blank" rel="noopener">Message me on LinkedIn</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Built by <a href="https://www.linkedin.com/in/meetmuhammadjamshed/" target="_blank" rel="noopener">Muhammad Jamshed</a>, Amazon PPC Specialist (5+ years, 50+ case studies).<br>
+  Free to use. Your report is read only inside your browser and is not uploaded or stored anywhere. Not affiliated with Amazon.
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var state = { rows: [], info: "" };
+  var $ = function(id){ return document.getElementById(id); };
+
+  // ---------- parsing ----------
+  function norm(s){ return String(s == null ? "" : s).toLowerCase().replace(/[\u00a0\s]+/g," ").replace(/[()#]/g,"").trim(); }
+
+  function toNum(v){
+    if (v == null || v === "") return 0;
+    if (typeof v === "number") return isFinite(v) ? v : 0;
+    var s = String(v).replace(/[^0-9.,\-]/g,"");
+    if (!s) return 0;
+    // "1.234,56" (EU) vs "1,234.56" (US)
+    if (s.indexOf(",") > -1 && s.indexOf(".") > -1){
+      if (s.lastIndexOf(",") > s.lastIndexOf(".")) s = s.replace(/\./g,"").replace(",",".");
+      else s = s.replace(/,/g,"");
+    } else if (s.indexOf(",") > -1){
+      var parts = s.split(",");
+      s = (parts[parts.length-1].length === 3 && parts.length > 1) ? s.replace(/,/g,"") : s.replace(",",".");
+    }
+    var n = parseFloat(s);
+    return isFinite(n) ? n : 0;
+  }
+
+  // pick the best column index for a field, by ordered list of tests
+  function pick(headers, tests, exclude){
+    for (var t = 0; t < tests.length; t++){
+      for (var i = 0; i < headers.length; i++){
+        var h = headers[i];
+        if (!h) continue;
+        if (exclude && exclude.test(h)) continue;
+        if (tests[t].test(h)) return i;
+      }
+    }
+    return -1;
+  }
+
+  function mapColumns(headers){
+    var h = headers.map(norm);
+    var m = {
+      term: pick(h, [/^customer search term$/, /^search term$/, /customer search term/, /search term/, /^query$/], /impression share|rank/),
+      campaign: pick(h, [/^campaign name$/, /campaign name/, /^campaign$/]),
+      adgroup: pick(h, [/^ad group name$/, /ad group name/, /^ad group$/]),
+      targeting: pick(h, [/^targeting$/, /^keyword text$/, /^keyword$/, /^target value$/, /targeting expression/, /^target$/, /keyword/]),
+      match: pick(h, [/^match type$/, /match type/]),
+      impressions: pick(h, [/^impressions$/, /impressions/], /share|rank|viewable/),
+      clicks: pick(h, [/^clicks$/, /clicks/], /through|ctr|rate|cost per/),
+      spend: pick(h, [/^spend$/, /^total cost$/, /^cost$/, /spend/, /^cost /, /total cost/], /per|acos|advertising cost of sales|cpc/),
+      sales: pick(h, [/^7 day total sales/, /^14 day total sales/, /^total sales/, /^sales$/, /^sales /, /attributed sales/, /sales/], /acos|advertising cost of sales|roas|units|same sku|other sku|advertised|new.to.brand|ntb|rate/),
+      orders: pick(h, [/^7 day total orders/, /^14 day total orders/, /^total orders/, /^orders$/, /^purchases$/, /^total purchases/, /orders/, /purchases/], /rate|same sku|other sku|advertised|new.to.brand|ntb|units|per|conversion/)
+    };
+    return m;
+  }
+
+  function findHeaderRow(aoa){
+    var lim = Math.min(aoa.length, 15);
+    for (var r = 0; r < lim; r++){
+      var row = (aoa[r] || []).map(norm);
+      var hasTerm = row.some(function(c){ return /search term|^query$/.test(c) && !/impression share/.test(c); });
+      var hasClicks = row.some(function(c){ return /clicks/.test(c); });
+      if (hasTerm && hasClicks) return r;
+    }
+    return -1;
+  }
+
+  function parseAoA(aoa){
+    var hr = findHeaderRow(aoa);
+    if (hr < 0) throw new Error("This doesn't look like a search term report. I couldn't find a \"Search term\" column next to \"Clicks\". Please download a Search term report from the Amazon Ads console and try again.");
+    var headers = aoa[hr];
+    var m = mapColumns(headers);
+    var missing = [];
+    ["term","clicks","spend","sales","orders"].forEach(function(k){ if (m[k] < 0) missing.push(k); });
+    if (missing.length) throw new Error("Some needed columns are missing: " + missing.join(", ") + ". The report needs search term, clicks, spend (cost), sales and orders (purchases).");
+    var rows = [];
+    for (var r = hr + 1; r < aoa.length; r++){
+      var a = aoa[r]; if (!a) continue;
+      var term = String(a[m.term] == null ? "" : a[m.term]).trim();
+      if (!term) continue;
+      var lt = term.toLowerCase();
+      if (lt === "total" || lt === "grand total") continue;
+      rows.push({
+        term: lt,
+        campaign: m.campaign > -1 ? String(a[m.campaign] || "") : "",
+        adgroup: m.adgroup > -1 ? String(a[m.adgroup] || "") : "",
+        targeting: m.targeting > -1 ? String(a[m.targeting] || "").toLowerCase().trim() : "",
+        match: m.match > -1 ? String(a[m.match] || "").toLowerCase().trim() : "",
+        impressions: m.impressions > -1 ? toNum(a[m.impressions]) : 0,
+        clicks: toNum(a[m.clicks]),
+        spend: toNum(a[m.spend]),
+        sales: toNum(a[m.sales]),
+        orders: toNum(a[m.orders])
+      });
+    }
+    if (!rows.length) throw new Error("The report has headers but no search term rows. Try a longer date range.");
+    // currency: Currency column, else symbols in the money cells
+    var cur = "$", ci = pick(headers.map(norm), [/^currency$/]);
+    var sample = aoa.slice(hr + 1, hr + 60);
+    var codes = { EUR:"\u20ac", GBP:"\u00a3", USD:"$", CAD:"C$", AUD:"A$", INR:"\u20b9", JPY:"\u00a5", AED:"AED ", SEK:"SEK ", PLN:"PLN ", MXN:"MX$" };
+    if (ci > -1){ for (var j = 0; j < sample.length; j++){ var c = String((sample[j]||[])[ci]||"").trim().toUpperCase(); if (codes[c]){ cur = codes[c]; break; } } }
+    else {
+      var txt = sample.map(function(a){ return [a[m.spend], a[m.sales]].join(" "); }).join(" ");
+      if (/\u20ac/.test(txt)) cur = "\u20ac"; else if (/\u00a3/.test(txt)) cur = "\u00a3";
+    }
+    rows.cur = cur;
+    return rows;
+  }
+
+  function readFile(file){
+    return new Promise(function(resolve, reject){
+      var fr = new FileReader();
+      var isCsv = /\.(csv|txt)$/i.test(file.name);
+      fr.onerror = function(){ reject(new Error("Could not read the file.")); };
+      fr.onload = function(e){
+        try{
+          var wb;
+          if (isCsv) wb = XLSX.read(e.target.result, { type: "string", raw: true });
+          else wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+          var best = null, lastErr = null;
+          for (var i = 0; i < wb.SheetNames.length; i++){
+            var ws = wb.Sheets[wb.SheetNames[i]];
+            var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
+            try { best = parseAoA(aoa); break; } catch(err){ lastErr = err; }
+          }
+          if (!best) throw lastErr || new Error("No usable sheet found.");
+          resolve(best);
+        } catch(err){ reject(err); }
+      };
+      if (isCsv) fr.readAsText(file); else fr.readAsArrayBuffer(file);
+    });
+  }
+
+  // ---------- analysis ----------
+  function isAsin(t){ return /^b0[a-z0-9]{8}$/i.test(t.trim()); }
+
+  function aggregate(rows){
+    var map = {};
+    rows.forEach(function(r){
+      var a = map[r.term] || (map[r.term] = { term: r.term, impressions:0, clicks:0, spend:0, sales:0, orders:0, campaigns:{}, exact:false });
+      a.impressions += r.impressions; a.clicks += r.clicks; a.spend += r.spend; a.sales += r.sales; a.orders += r.orders;
+      if (r.campaign) a.campaigns[r.campaign] = 1;
+      // already targeted directly? exact keyword equal to the term, or an ASIN target equal to the term
+      var tgt = r.targeting.replace(/^asin(-expanded)?=/, "").replace(/^[\["']+|[\]"']+$/g, "").trim();
+      if (tgt === r.term && (r.match === "exact" || /^asin=/.test(r.targeting))) a.exact = true;
+    });
+    return Object.keys(map).map(function(k){ var a = map[k]; a.ncamp = Object.keys(a.campaigns).length; return a; });
+  }
+
+  function ngrams(rows, n){
+    var map = {};
+    rows.forEach(function(r){
+      if (isAsin(r.term)) return;
+      var words = r.term.split(/[\s,]+/).filter(Boolean);
+      var seen = {};
+      for (var i = 0; i + n <= words.length; i++){
+        var g = words.slice(i, i+n).join(" ");
+        if (seen[g]) continue; seen[g] = 1;
+        var a = map[g] || (map[g] = { term: g, terms:0, clicks:0, spend:0, sales:0, orders:0 });
+        a.terms++; a.clicks += r.clicks; a.spend += r.spend; a.sales += r.sales; a.orders += r.orders;
+      }
+    });
+    return Object.keys(map).map(function(k){ return map[k]; });
+  }
+
+  function analyze(rows, opt){
+    var agg = aggregate(rows);
+    var T = { spend:0, sales:0, orders:0, clicks:0 };
+    agg.forEach(function(a){ T.spend += a.spend; T.sales += a.sales; T.orders += a.orders; T.clicks += a.clicks; });
+    var aov = T.orders > 0 ? T.sales / T.orders : 0;
+    var maxCpa = aov * opt.acos;           // what one order may cost at target ACoS
+    var neg = agg.filter(function(a){
+      return a.orders === 0 && a.spend > 0 && (a.clicks >= opt.minClicks || (maxCpa > 0 && a.spend >= maxCpa));
+    }).sort(function(x,y){ return y.spend - x.spend; });
+    var wasted = agg.filter(function(a){ return a.orders === 0; }).reduce(function(s,a){ return s + a.spend; }, 0);
+    var negSpend = neg.reduce(function(s,a){ return s + a.spend; }, 0);
+    var harv = agg.filter(function(a){
+      return a.orders >= opt.minOrders && a.sales > 0 && (a.spend / a.sales) <= opt.acos && !a.exact;
+    }).sort(function(x,y){ return y.sales - x.sales; });
+    var high = agg.filter(function(a){
+      return a.orders > 0 && a.sales > 0 && (a.spend / a.sales) > opt.acos * 1.5 && a.spend >= Math.max(maxCpa * 0.5, 1);
+    }).sort(function(x,y){ return y.spend - x.spend; });
+    var g1 = ngrams(rows, 1), g2 = ngrams(rows, 2);
+    function ngSort(list){
+      return list.filter(function(g){ return g.terms >= 2 && g.spend > 0; })
+        .sort(function(x,y){
+          var xw = x.orders === 0 ? 1 : 0, yw = y.orders === 0 ? 1 : 0;
+          if (xw !== yw) return yw - xw;
+          return y.spend - x.spend;
+        }).slice(0, 60);
+    }
+    return { T:T, aov:aov, maxCpa:maxCpa, wasted:wasted, negSpend:negSpend, neg:neg, harv:harv, high:high,
+             g1:ngSort(g1), g2:ngSort(g2), nterms: agg.length };
+  }
+
+  // ---------- rendering ----------
+  var money = function(v){ return (state.cur || "$") + (Math.round(v*100)/100).toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:2}); };
+  var pct = function(v){ return isFinite(v) ? (Math.round(v*1000)/10).toFixed(1) + "%" : "–"; };
+  var int = function(v){ return Math.round(v).toLocaleString("en-US"); };
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+  function table(list, cols, emptyMsg){
+    if (!list.length) return '<div class="empty">' + emptyMsg + '</div>';
+    var h = '<table><thead><tr>' + cols.map(function(c){ return '<th>' + c.h + '</th>'; }).join('') + '</tr></thead><tbody>';
+    list.slice(0, 200).forEach(function(r){
+      h += '<tr>' + cols.map(function(c){ return '<td>' + c.f(r) + '</td>'; }).join('') + '</tr>';
+    });
+    h += '</tbody></table>';
+    if (list.length > 200) h += '<div class="empty">Showing 200 of ' + list.length + '. Download the CSV for all.</div>';
+    return h;
+  }
+
+  var termCell = function(r){ return esc(r.term) + (isAsin(r.term) ? '<span class="pill asin">ASIN</span>' : '') + (r.ncamp > 1 ? '<span class="pill">' + r.ncamp + ' campaigns</span>' : ''); };
+  var acosCell = function(r, target){ var a = r.sales > 0 ? r.spend / r.sales : Infinity; return '<span class="' + (a <= target ? 'good' : 'bad') + '">' + (r.sales > 0 ? pct(a) : '–') + '</span>'; };
+
+  var current = null;
+  function render(){
+    var opt = {
+      acos: Math.max(0.01, toNum($("tacos").value) / 100),
+      minClicks: Math.max(1, Math.round(toNum($("minclicks").value))),
+      minOrders: Math.max(1, Math.round(toNum($("minorders").value)))
+    };
+    var R = analyze(state.rows, opt); current = R; current.opt = opt;
+    var acos = R.T.sales > 0 ? R.T.spend / R.T.sales : Infinity;
+    $("kpis").innerHTML = [
+      ['hot', money(R.wasted), 'Spend on search terms with zero orders (' + pct(R.T.spend ? R.wasted / R.T.spend : 0) + ' of spend)'],
+      ['', money(R.T.spend), 'Total ad spend in report'],
+      ['', money(R.T.sales), 'Ad sales'],
+      ['', pct(acos), 'ACoS (target ' + pct(opt.acos) + ')'],
+      ['', int(R.neg.length), 'Negatives to add (' + money(R.negSpend) + ' spent)'],
+      ['', int(R.harv.length), 'Terms to harvest into exact']
+    ].map(function(k){ return '<div class="kpi ' + k[0] + '"><div class="v">' + k[1] + '</div><div class="l">' + k[2] + '</div></div>'; }).join('');
+
+    $("neg").innerHTML = table(R.neg, [
+      {h:'Search term', f:termCell}, {h:'Clicks', f:function(r){return int(r.clicks);}},
+      {h:'Spend', f:function(r){return '<span class="bad">' + money(r.spend) + '</span>';}}, {h:'Orders', f:function(r){return int(r.orders);}},
+      {h:'Suggested', f:function(r){ return isAsin(r.term) ? 'Negative ASIN' : 'Negative exact'; }}
+    ], 'No search terms meet the negative rule. Nice and clean, or try a longer date range.');
+
+    $("harv").innerHTML = table(R.harv, [
+      {h:'Search term', f:termCell}, {h:'Orders', f:function(r){return int(r.orders);}},
+      {h:'Sales', f:function(r){return money(r.sales);}}, {h:'Spend', f:function(r){return money(r.spend);}},
+      {h:'ACoS', f:function(r){return acosCell(r, opt.acos);}},
+      {h:'Starting bid idea', f:function(r){ var cpc = r.clicks ? r.spend / r.clicks : 0; var rpc = r.clicks ? r.sales / r.clicks : 0; var bid = Math.min(rpc * opt.acos, cpc * 1.3); return bid > 0 ? money(bid) : '–'; }}
+    ], 'No new terms to harvest at this target ACoS. Try lowering "Harvest if orders" or raising the target.');
+
+    $("high").innerHTML = table(R.high, [
+      {h:'Search term', f:termCell}, {h:'Orders', f:function(r){return int(r.orders);}},
+      {h:'Sales', f:function(r){return money(r.sales);}}, {h:'Spend', f:function(r){return money(r.spend);}},
+      {h:'ACoS', f:function(r){return acosCell(r, opt.acos);}}
+    ], 'No converting terms run far above target ACoS.');
+
+    renderNgram();
+    $("fileinfo").textContent = state.info + " · " + int(R.nterms) + " unique search terms · avg order " + (R.aov ? money(R.aov) : "–") + " · one order may cost up to " + (R.maxCpa ? money(R.maxCpa) : "–") + " at target";
+  }
+
+  var ngN = 1;
+  function renderNgram(){
+    var list = ngN === 1 ? current.g1 : current.g2;
+    $("ngram").innerHTML = table(list, [
+      {h: ngN === 1 ? 'Word' : 'Word pair', f:function(r){ return esc(r.term) + (r.orders === 0 ? '<span class="pill" style="background:#fdecea;color:#8a1f12">0 orders</span>' : ''); }},
+      {h:'In terms', f:function(r){return int(r.terms);}}, {h:'Clicks', f:function(r){return int(r.clicks);}},
+      {h:'Spend', f:function(r){return money(r.spend);}}, {h:'Orders', f:function(r){return int(r.orders);}},
+      {h:'ACoS', f:function(r){return acosCell(r, current.opt.acos);}}
+    ], 'Not enough repeated words to show.');
+  }
+
+  function toCsv(list, cols){
+    var lines = [cols.map(function(c){ return c[0]; }).join(",")];
+    list.forEach(function(r){ lines.push(cols.map(function(c){ var v = c[1](r); v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; }).join(",")); });
+    return lines.join("\n");
+  }
+  function download(name, text){
+    var blob = new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  var r2 = function(v){ return (Math.round(v*100)/100).toFixed(2); };
+  var acosStr = function(r){ return r.sales > 0 ? r2(r.spend / r.sales * 100) : ""; };
+  var exporters = {
+    neg: function(){ return ["negatives-to-add.csv", toCsv(current.neg, [["search_term",function(r){return r.term;}],["suggested",function(r){return isAsin(r.term)?"negative ASIN":"negative exact";}],["clicks",function(r){return r.clicks;}],["spend",function(r){return r2(r.spend);}],["orders",function(r){return r.orders;}]])]; },
+    harv: function(){ return ["terms-to-harvest.csv", toCsv(current.harv, [["search_term",function(r){return r.term;}],["orders",function(r){return r.orders;}],["sales",function(r){return r2(r.sales);}],["spend",function(r){return r2(r.spend);}],["acos_pct",acosStr]])]; },
+    high: function(){ return ["high-acos-terms.csv", toCsv(current.high, [["search_term",function(r){return r.term;}],["orders",function(r){return r.orders;}],["sales",function(r){return r2(r.sales);}],["spend",function(r){return r2(r.spend);}],["acos_pct",acosStr]])]; },
+    ngram: function(){ var l = ngN === 1 ? current.g1 : current.g2; return [(ngN===1?"single-words":"word-pairs") + "-ngrams.csv", toCsv(l, [["ngram",function(r){return r.term;}],["in_terms",function(r){return r.terms;}],["clicks",function(r){return r.clicks;}],["spend",function(r){return r2(r.spend);}],["orders",function(r){return r.orders;}],["sales",function(r){return r2(r.sales);}],["acos_pct",acosStr]])]; }
+  };
+
+  // ---------- wiring ----------
+  function showErr(msg){ var e = $("err"); e.textContent = msg; e.style.display = msg ? "block" : "none"; }
+  function handle(file){
+    if (!file) return;
+    showErr("");
+    if (typeof XLSX === "undefined"){ showErr("The file reader did not load. Check your internet connection and refresh the page."); return; }
+    readFile(file).then(function(rows){
+      state.rows = rows; state.cur = rows.cur || "$"; state.info = file.name + " · " + rows.length.toLocaleString("en-US") + " rows";
+      $("results").style.display = "block"; $("how").style.display = "none";
+      render();
+      $("kpis").scrollIntoView({ behavior: "smooth", block: "start" });
+    }).catch(function(err){ showErr(err.message || String(err)); });
+  }
+  var drop = $("drop"), input = $("file");
+  drop.addEventListener("click", function(){ input.click(); });
+  drop.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); input.click(); } });
+  input.addEventListener("change", function(){ handle(input.files[0]); input.value = ""; });
+  ["dragenter","dragover"].forEach(function(t){ drop.addEventListener(t, function(e){ e.preventDefault(); drop.classList.add("drag"); }); });
+  ["dragleave","drop"].forEach(function(t){ drop.addEventListener(t, function(e){ e.preventDefault(); drop.classList.remove("drag"); }); });
+  drop.addEventListener("drop", function(e){ handle(e.dataTransfer.files[0]); });
+  ["tacos","minclicks","minorders"].forEach(function(id){ $(id).addEventListener("input", function(){ if (state.rows.length) render(); }); });
+  $("again").addEventListener("click", function(){ input.click(); });
+  document.querySelectorAll("[data-export]").forEach(function(b){ b.addEventListener("click", function(){ if (!current) return; var x = exporters[b.getAttribute("data-export")](); download(x[0], x[1]); }); });
+  document.querySelectorAll(".tabs button").forEach(function(b){ b.addEventListener("click", function(){ document.querySelectorAll(".tabs button").forEach(function(x){ x.classList.remove("on"); }); b.classList.add("on"); ngN = +b.getAttribute("data-n"); renderNgram(); }); });
+
+  // test hook
+  window.__wf = { parseAoA: parseAoA, analyze: analyze, toNum: toNum };
+})();
+</script>
+</body>
+</html>
